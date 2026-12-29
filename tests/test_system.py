@@ -112,7 +112,16 @@ def test_table_column(tmp_path):
     index = Index(Local(DATA / "drive_upload/HR"), Fake(), tmp_path / "state")
     index.sync()
     answer = index.ask("How many earned leaves does an intern get?")["answer"]
-    assert "Earned: 6" in answer and "Casual" not in answer
+    assert answer == "As an intern, you’re entitled to 6 days of earned leave."
+    assert (
+        index.ask("intern sick and casual leave")["answer"]
+        == "As an intern, you’re entitled to 4 days of casual leave and 4 days of sick leave."
+    )
+    assert (
+        "Contract employees are entitled to 12 days of earned leave."
+        in index.ask("Compare intern and contract earned leave")["answer"]
+    )
+    assert "Earned: 6" in index.ask("intern earned leave")["evidence"][0]["chunk_text"]
 
 
 def test_home():

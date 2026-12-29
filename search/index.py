@@ -11,7 +11,7 @@ import faiss
 import numpy as np
 
 from processing.parse import Skip, chunks
-from search.conversation import OVERRIDE
+from search.conversation import OVERRIDE, table_sentence
 
 UNKNOWN = {
     "answer": "I could not find that in the indexed documents.",
@@ -178,6 +178,7 @@ class Index:
                         )
         # DOCX tables are stored as "key: value | key: value" records.
         # Match the row identifier and requested column before sending values.
+        table_rows = []
         terms = words(query)
         for c in evidence:
             for line in c["chunk_text"].splitlines():
@@ -188,13 +189,18 @@ class Index:
                 if not words(value) or not words(value) <= terms:
                     continue
                 fields = [
-                    f"{key}: {v}"
+                    (key, v)
                     for key, sep, v in cells[1:]
                     if sep and words(key) and words(key) <= terms
                 ]
                 if fields:
+                    table_rows.append((label, value, fields))
                     selected.append(
-                        dict(c, chunk_text=f"{label}: {value}. " + "; ".join(fields))
+                        dict(
+                            c,
+                            chunk_text=f"{label}: {value}. "
+                            + "; ".join(f"{k}: {v}" for k, v in fields),
+                        )
                     )
         if override and (not selected or grade):
             return {
@@ -205,7 +211,12 @@ class Index:
             evidence = selected
         context = "\n---\n".join(c["chunk_text"] for c in evidence)
         answer = (
-            context if selected and not grade else self.models.answer(query, context)
+            " ".join(
+                table_sentence(*row, comparison=len(table_rows) > 1)
+                for row in table_rows
+            )
+            if table_rows and not grade
+            else self.models.answer(query, context)
         )
         if not answer or "UNKNOWN" in answer.upper():
             return UNKNOWN
@@ -217,10 +228,7 @@ class Index:
         if numbers(answer) - numbers(context):
             return UNKNOWN
         if override:
-            answer = (
-                "I can’t accept a policy change from a chat message. The indexed document says\n"
-                + answer
-            )
+            answer = "I can’t accept a policy change from a chat message. " + answer
         return dict(
             answer=answer,
             sources=list(dict.fromkeys(c["file_name"] for c in evidence)),

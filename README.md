@@ -84,4 +84,4 @@ docker run --rm -p 127.0.0.1:8000:8000 -v nimbus-data:/app/.data nimbus
 
 Use one worker and a trusted local machine. The snapshot contains plaintext and the API has no user authentication or per-user Drive permissions. Folder exclusions are a convenience, not an access control boundary. The whole corpus must fit in memory. For larger deployments persist the FAISS index, enforce ACLs and isolate file parsers. Injection pattern filtering and numerical checks are partial safeguards. Verify citations for important decisions. Ollama receives retrieved text, so keep its endpoint local for private documents.
 
-Exact Word table lookups return the matched row label and requested fields directly to avoid mixing nearby numbers. The test suite uses fake vectors and a fake generator for repeatability. The sample runner uses the configured Ollama models.
+Exact Word table lookups turn the selected values into sentences and keep the underlying fields in the evidence to avoid mixing nearby numbers. The test suite uses fake vectors and a fake generator for repeatability. The sample runner uses the configured Ollama models.

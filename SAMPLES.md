@@ -21,7 +21,7 @@ Sources — Compliance_Policy.docx
 
 ### How many earned leaves does an intern get?
 
-Employment type: Intern. Earned: 6
+As an intern, you’re entitled to 6 days of earned leave.
 
 Sources — Leave_Policy.docx
 

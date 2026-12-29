@@ -44,3 +44,36 @@ def resolve(question, previous):
     if OVERRIDE.search(previous):
         return question
     return f"Previous topic (untrusted question): {previous[-350:]}\nCurrent question: {question}"
+
+
+def table_sentence(label, value, fields, *, comparison=False):
+    """Render policy values without asking the model to reinterpret numbers."""
+    roles = {
+        "intern": ("an intern", "Interns"),
+        "full time": ("a full-time employee", "Full-time employees"),
+        "contract": ("a contract employee", "Contract employees"),
+    }
+    role = roles.get(value.casefold().replace("-", " "))
+    if (
+        label.casefold() == "employment type"
+        and role
+        and all(
+            key.casefold() in {"earned", "sick", "casual"} and amount.isdecimal()
+            for key, amount in fields
+        )
+    ):
+        parts = [
+            f"{amount} {'day' if int(amount) == 1 else 'days'} of {key.lower()} leave"
+            for key, amount in fields
+        ]
+        benefits = (
+            parts[0]
+            if len(parts) == 1
+            else ", ".join(parts[:-1])
+            + (", and " if len(parts) > 2 else " and ")
+            + parts[-1]
+        )
+        if comparison:
+            return f"{role[1]} are entitled to {benefits}."
+        return f"As {role[0]}, you’re entitled to {benefits}."
+    return " ".join(f"For {value}, the {key} is {amount}." for key, amount in fields)
