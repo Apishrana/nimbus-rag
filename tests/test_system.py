@@ -113,3 +113,9 @@ def test_table_column(tmp_path):
     index.sync()
     answer = index.ask("How many earned leaves does an intern get?")["answer"]
     assert "Earned: 6" in answer and "Casual" not in answer
+
+
+def test_home():
+    response = TestClient(app).get("/")
+    assert response.status_code == 200
+    assert "Ask your documents" in response.text

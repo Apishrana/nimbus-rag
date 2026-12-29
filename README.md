@@ -15,7 +15,7 @@ ollama pull qwen2.5:1.5b
 python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Visit [interactive API docs](http://127.0.0.1:8000/docs). In a second terminal run
+Visit the [web app](http://127.0.0.1:8000/) to sync documents, ask questions and expand source excerpts. Recent questions last until you reload the page. For API calls, open the [interactive API docs](http://127.0.0.1:8000/docs). In a second terminal run
 
 ```sh
 curl -X POST http://127.0.0.1:8000/sync-drive

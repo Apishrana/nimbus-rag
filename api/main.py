@@ -1,8 +1,10 @@
 import logging
 import os
 from functools import lru_cache
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from connectors.source import configured
@@ -49,3 +51,8 @@ def ask(body: Question, index=Depends(service)):
     except Exception:
         logging.exception("Query failed")
         raise HTTPException(503, "Query failed. Check Ollama and installed models.")
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(Path(__file__).with_name("index.html"))
