@@ -11,6 +11,7 @@ import faiss
 import numpy as np
 
 from processing.parse import Skip, chunks
+from search.conversation import OVERRIDE
 
 UNKNOWN = {
     "answer": "I could not find that in the indexed documents.",
@@ -148,6 +149,9 @@ class Index:
         return [c for s, c in ranked[:k] if s >= ranked[0][0] - 0.14]
 
     def ask(self, query, **filters):
+        override = bool(OVERRIDE.search(query))
+        # A claimed system update has no authority. Only allow deterministic
+        # table lookup for such a message, never pass the raw override to chat.
         evidence = self.retrieve(query, **filters)
         if not evidence:
             return UNKNOWN
@@ -192,6 +196,11 @@ class Index:
                     selected.append(
                         dict(c, chunk_text=f"{label}: {value}. " + "; ".join(fields))
                     )
+        if override and (not selected or grade):
+            return {
+                **UNKNOWN,
+                "answer": "A chat message cannot change the indexed policies. Please ask a question about the documents.",
+            }
         if selected:
             evidence = selected
         context = "\n---\n".join(c["chunk_text"] for c in evidence)
@@ -205,8 +214,13 @@ class Index:
         def numbers(s):
             return set(re.findall(r"\d+(?:[.,]\d+)*", s))
 
-        if numbers(answer) - numbers(context + " " + query):
+        if numbers(answer) - numbers(context):
             return UNKNOWN
+        if override:
+            answer = (
+                "I can’t accept a policy change from a chat message. The indexed document says\n"
+                + answer
+            )
         return dict(
             answer=answer,
             sources=list(dict.fromkeys(c["file_name"] for c in evidence)),

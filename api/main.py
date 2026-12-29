@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.contexts import connect, contexts, handle_sync, lock, lookup, refresh, service
+from search.conversation import resolve
 
 app = FastAPI(title="Nimbus • Drive Q&A", version="1.0")
 
@@ -43,6 +44,7 @@ class Question(BaseModel):
     query: str = Field(min_length=1, max_length=1000)
     file_name: str | None = None
     folder: str | None = None
+    follow_up: bool = False
     k: int = Field(3, ge=1, le=6)
 
 
@@ -76,7 +78,14 @@ def ask(
             409, "Refresh the context successfully before asking another question."
         )
     try:
-        return index.ask(**body.model_dump())
+        ctx = lookup(x_context) if x_context else None
+        query = (
+            resolve(body.query, ctx.previous) if ctx and body.follow_up else body.query
+        )
+        result = index.ask(query, **body.model_dump(exclude={"query", "follow_up"}))
+        if ctx:
+            ctx.previous = query[-600:] if result["evidence"] else ""
+        return result
     except Exception:
         logging.exception("Query failed")
         raise HTTPException(503, "Query failed. Check Ollama and installed models.")
@@ -84,4 +93,6 @@ def ask(
 
 @app.get("/", include_in_schema=False)
 def home():
-    return FileResponse(Path(__file__).with_name("index.html"))
+    return FileResponse(
+        Path(__file__).with_name("index.html"), headers={"Cache-Control": "no-store"}
+    )

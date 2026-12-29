@@ -30,6 +30,23 @@ body{display:block}
 #start details{white-space:normal;padding:0;background:none;margin:15px 0}
 #start summary{font-size:13px}
 @media(max-width:760px){#workspace{display:block}aside{flex-wrap:wrap;gap:6px}#switch{margin:0}aside button{font-size:13px;padding:8px}#start form{padding:18px}}
+
+#workspace{align-items:flex-start}
+aside{position:sticky;top:0;height:100dvh;overflow:auto}
+#history{overflow-y:auto}
+#result{white-space:normal}
+.turn{margin:0 0 36px;scroll-margin-top:24px}
+.user,.reply{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.user{margin:0 0 22px auto;border-radius:20px 20px 5px 20px;background:#eaf0ff;padding:12px 18px;width:fit-content;max-width:85%}
+.assistant{display:flex;align-items:center;gap:8px;font-weight:650;margin-bottom:8px}
+.assistant:before{content:"N";display:grid;place-items:center;background:#345bec;color:white;font-size:13px;width:24px;height:24px;border-radius:8px}
+.reply{font-size:16px}
+.turn details{font-size:13px;background:#f6f8fc}
+.turn details div{padding-top:12px;white-space:pre-wrap}
+article.active{margin-bottom:0}
+.active #question{position:sticky;bottom:12px;background:white;box-shadow:0 0 0 12px white,0 -15px 35px #ffffffdd;margin-bottom:12px}
+.active textarea{min-height:42px}
+@media(max-width:760px){aside{height:auto;position:static}.active #question{bottom:6px}.user{max-width:94%}}
 </style>
 <svg style="display:none"><symbol id="cloud" viewBox="0 0 48 48"><path fill="currentColor" d="M13 40a12 12 0 0 1-2-24 14 14 0 0 1 27 4 10 10 0 0 1-1 20Z"/><path stroke="white" stroke-width="3" stroke-linecap="round" fill="none" d="M14 30v-8l9 8v-9m7 9v-6"/></symbol></svg>
 <div id="start">
@@ -48,7 +65,7 @@ body{display:block}
 <div role="status" id="notice"></div>
 </section></div>
 <div id="workspace" hidden>
-<aside><div class="brand"><svg width="36" height="36"><use href="#cloud"/></svg>Nimbus</div><button id="reset">＋ New question</button><button id="switch">Switch source</button><small>Recent questions</small><div id="history"></div><a href="/docs">API documentation ↗</a></aside>
+<aside><div class="brand"><svg width="36" height="36"><use href="#cloud"/></svg>Nimbus</div><button id="reset">＋ New chat</button><button id="switch">Switch source</button><small>In this chat</small><div id="history"></div><a href="/docs">API documentation ↗</a></aside>
 <main><header><span id="status" class="off">Connecting…</span><button id="sync">↻ &nbsp; Sync documents</button></header>
 <div id="report" role="status"></div>
 <article><div id="intro"><svg width="54" height="54"><use href="#cloud"/></svg><h1>Ask your documents</h1><p>Get answers with citations from your indexed files.</p></div>
@@ -62,6 +79,22 @@ function add(parent,tag,text){
  const el=document.createElement(tag);el.textContent=text;parent.append(el);return el
 }
 let token='', local=false, ready=false
+function route(){
+ const chat=location.hash==='#chat' && !!token
+ $('#start').hidden=chat
+ $('#workspace').hidden=!chat
+ document.title=chat?'Nimbus · Document chat':'Nimbus · Choose your documents'
+ if(!chat && location.hash)history.replaceState(null,'',location.pathname)
+ window.scrollTo(0,0)
+}
+window.addEventListener('popstate',route)
+route()
+function release(){
+ if(token)fetch('/connect',{method:'DELETE',headers:{'X-Context':token}}).catch(()=>{})
+ token='';ready=false;local=false
+ reset()
+}
+
 async function request(path,data){
  const headers={'Content-Type':'application/json'}
  if(token) headers['X-Context']=token
@@ -87,6 +120,7 @@ function showReport(r){
  }
 }
 async function choose(source){
+ release()
  const notice=$('#notice')
  notice.textContent='Reading and indexing documents…'
  busy(true)
@@ -96,8 +130,8 @@ async function choose(source){
  local=r.source==='local'
  $('#ideas').hidden=!local
  $('#sync').textContent=local?'↻ Sync local files':'↻ Refresh context'
- $('#start').hidden=true
- $('#workspace').hidden=false
+ history.pushState(null,'','#chat')
+ route()
  $('#link').value=''
  notice.textContent=''
  showReport(r)
@@ -107,13 +141,9 @@ async function choose(source){
 $('#connect').onsubmit=e=>{e.preventDefault();choose('gdrive')}
 $('#local').onclick=()=>choose('local')
 $('#switch').onclick=()=>{
- fetch('/connect',{method:'DELETE',headers:{'X-Context':token}}).catch(()=>{})
- token='';ready=false;local=false
- $('#history').replaceChildren()
- $('#ideas').hidden=true
- $('#workspace').hidden=true
- $('#start').hidden=false
- reset()
+ release()
+ history.replaceState(null,'',location.pathname)
+ route()
  $('#link').focus()
 }
 $('#sync').onclick=async()=>{
@@ -126,18 +156,37 @@ $('#sync').onclick=async()=>{
  catch(e){$('#report').textContent=e.message+' Questions paused until a successful sync.'}
  finally{busy(false)}
 }
-function reset(){panel.replaceChildren();$('article').className='';input.value='';input.focus()}
-$('#reset').onclick=reset
+function reset(){
+ panel.replaceChildren()
+ $('#history').replaceChildren()
+ $('article').className=''
+ input.value=''
+ input.placeholder='What would you like to know?'
+ window.scrollTo(0,0)
+}
+$('#reset').onclick=()=>{reset();input.focus()}
 async function ask(q){
- if(!q||!ready||!token)return
- busy(true);$('article').className='active';panel.replaceChildren()
- add(panel,'h2',q)
- const answer=add(panel,'div','Searching documents…')
+ if(!q||!ready||!token||input.disabled)return
+ const follow=!!panel.querySelector('.answered')
+ busy(true)
+ $('article').className='active'
+ const turn=add(panel,'section','')
+ turn.className='turn'
+ const message=add(turn,'div',q)
+ message.className='user'
+ message.setAttribute('aria-label','You')
+ add(turn,'div','Nimbus').className='assistant'
+ const answer=add(turn,'div','Searching documents…')
+ answer.className='reply'
+ input.value=''
+ input.placeholder='Ask a follow-up question…'
+ window.scrollTo(0,document.body.scrollHeight)
  try{
- const r=await request('/ask',{query:q})
+ const r=await request('/ask',{query:q,follow_up:follow})
  answer.textContent=r.answer
+ turn.classList.add('answered')
  for(const c of r.evidence){
- const d=add(panel,'details','');add(d,'summary',c.path+' · Page '+c.page)
+ const d=add(turn,'details','');add(d,'summary',c.path+' · Page '+c.page)
  add(d,'div',c.chunk_text)
  if(!local){
  const link=add(d,'a','Open in Google Drive ↗')
@@ -145,12 +194,17 @@ async function ask(q){
  link.target='_blank';link.rel='noopener noreferrer'
  }
  }
- input.value=''
  const h=$('#history')
- for(const old of [...h.children])if(old.textContent===q)old.remove()
- const item=add(h,'button',q);item.onclick=()=>ask(q);h.prepend(item)
- if(h.children.length>10)h.lastChild.remove()
- }catch(e){answer.textContent=e.message;input.value=q}finally{busy(false);input.focus()}
+ const item=add(h,'button',q)
+ item.onclick=()=>turn.scrollIntoView({behavior:'smooth',block:'start'})
+ item.title=q
+ h.prepend(item)
+ }catch(e){answer.textContent=e.message;input.value=q}
+ finally{
+ busy(false)
+ input.focus({preventScroll:true})
+ turn.scrollIntoView({block:'start'})
+ }
 }
 $('#question').onsubmit=e=>{e.preventDefault();ask(input.value.trim())}
 input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#question').requestSubmit()}}

@@ -34,6 +34,7 @@ def local_index():
 class Context:
     index: Index
     ready: bool = False
+    previous: str = ""
 
 
 contexts = OrderedDict()
@@ -59,6 +60,7 @@ def lookup(token):
 
 def refresh(ctx):
     ctx.ready = False
+    ctx.previous = ""
     report = ctx.index.sync()
     ctx.ready = True
     source = ctx.index.source

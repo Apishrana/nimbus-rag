@@ -15,7 +15,7 @@ ollama pull qwen2.5:1.5b
 python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Visit the [web app](http://127.0.0.1:8000/) to sync documents, ask questions and expand source excerpts. Recent questions last until you reload the page. For API calls, open the [interactive API docs](http://127.0.0.1:8000/docs). In a second terminal run
+Visit the [web app](http://127.0.0.1:8000/) to sync documents, ask questions and expand source excerpts. The chat stays in your current tab until you reload, refresh the source, switch sources or start a new chat. For API calls, open the [interactive API docs](http://127.0.0.1:8000/docs). In a second terminal run
 
 ```sh
 curl -X POST http://127.0.0.1:8000/sync-drive
@@ -41,9 +41,15 @@ At [Nimbus](http://127.0.0.1:8000/), paste a Google Drive folder, shared file or
 2. In the server shell set `export GOOGLE_APPLICATION_CREDENTIALS=/absolute/path/to/service-account.json` and restart Uvicorn. This credential takes precedence over an API key. No folder ID is needed for the browser.
 3. Copy the link from the Drive sharing dialog or Google Docs address bar. Paste it into the start page. The app only reads Google documents. Native Docs export as DOCX to preserve tables.
 
+### Conversation
+
+The chat view uses `/#chat`. Browser Back returns to the picker and Forward restores the thread in the same tab. The URL contains no document link, token or transcript. Choose **New chat** for a fresh question. Each answer keeps its own expandable citations.
+
+For API follow-ups send `"follow_up": true` with the same X-Context header. Nimbus uses the previous resolved question to interpret short follow-ups and retrieves evidence again. Try “How many earned leaves does an intern get?” followed by “What about full-time employees?” and “And sick leave?”. The visible transcript is longer than the bounded context sent to retrieval. Ambiguous questions may need restating. A few common attempts to override policy are flagged explicitly. This pattern detection cannot catch every injection.
+
 ### Refresh after edits
 
-Save changes in Google Docs or Drive, then press **Refresh context**. Wait for the updated count and ask again, or click a recent question to rerun it. Open a citation to inspect the passage and follow its Drive link. Refresh replaces earlier evidence and removes deleted files. A failed refresh pauses questions until the next successful sync. There is no background polling. Individually linked public documents without credentials are downloaded again to compare content hashes.
+Save changes in Google Docs or Drive, then press **Refresh context**. Wait for the updated count and ask again, or type a new question. Open a citation to inspect the passage and follow its Drive link. Refresh replaces earlier evidence and removes deleted files. A failed refresh pauses questions until the next successful sync. There is no background polling. Individually linked public documents without credentials are downloaded again to compare content hashes.
 
 For a sample run follow the [fixture guide](nimbus_sample_data/README.txt), then the [sync scenario](nimbus_sample_data/sync_changes/INSTRUCTIONS.txt). The refund window should change from 14 to 10 days, the security citation should change name and deleted leave information should disappear.
 
