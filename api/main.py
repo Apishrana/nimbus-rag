@@ -1,22 +1,41 @@
 import logging
-import os
-from functools import lru_cache
 from pathlib import Path
+from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from connectors.source import configured
-from embedding.models import Models
-from search.index import Index
+from api.contexts import connect, contexts, handle_sync, lock, lookup, refresh, service
 
 app = FastAPI(title="Nimbus • Drive Q&A", version="1.0")
 
 
-@lru_cache
-def service():
-    return Index(configured(), Models(), os.getenv("INDEX_PATH", ".data/index.json"))
+def selected(x_context: Annotated[str | None, Header()] = None):
+    if x_context is None:
+        return service()
+    return lookup(x_context).index
+
+
+class Selection(BaseModel):
+    source: Literal["local", "gdrive"]
+    link: str | None = Field(None, max_length=4096)
+
+
+@app.post("/connect")
+def choose(body: Selection):
+    if body.source == "gdrive":
+        if not body.link:
+            raise HTTPException(422, "Paste your Google Drive link.")
+        return handle_sync(connect, body.link)
+    return handle_sync(connect, None)
+
+
+@app.delete("/connect")
+def disconnect(x_context: str = Header()):
+    with lock:
+        contexts.pop(x_context, None)
+    return {"disconnected": True}
 
 
 class Question(BaseModel):
@@ -33,7 +52,9 @@ def health(index=Depends(service)):
 
 
 @app.post("/sync-drive")
-def sync(index=Depends(service)):
+def sync(index=Depends(selected), x_context: Annotated[str | None, Header()] = None):
+    if x_context is not None:
+        return handle_sync(refresh, lookup(x_context))
     try:
         return index.sync()
     except Exception:
@@ -45,7 +66,15 @@ def sync(index=Depends(service)):
 
 
 @app.post("/ask")
-def ask(body: Question, index=Depends(service)):
+def ask(
+    body: Question,
+    index=Depends(selected),
+    x_context: Annotated[str | None, Header()] = None,
+):
+    if x_context is not None and not lookup(x_context).ready:
+        raise HTTPException(
+            409, "Refresh the context successfully before asking another question."
+        )
     try:
         return index.ask(**body.model_dump())
     except Exception:

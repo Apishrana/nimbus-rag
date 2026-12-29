@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, Mock
 import pytest
 from fastapi.testclient import TestClient
 
-from api.main import app, service
+from api.main import app, selected
 from connectors.source import DOC, FOLDER, WORD, Drive, Local
 from search.index import Index
 
@@ -55,7 +55,7 @@ def test_incremental(tmp_path):
 
 def test_api(tmp_path):
     index = Index(Local(DATA / "drive_upload"), Fake(), tmp_path / "state")
-    app.dependency_overrides[service] = lambda: index
+    app.dependency_overrides[selected] = lambda: index
     try:
         client = TestClient(app)
         res = client.post("/sync-drive").json()

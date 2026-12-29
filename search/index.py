@@ -32,11 +32,15 @@ def words(text):
 
 class Index:
     def __init__(self, source, models, path):
-        self.source, self.models, self.path = source, models, Path(path)
+        self.source, self.models, self.path = (
+            source,
+            models,
+            Path(path) if path else None,
+        )
         self.key = [source.key, models.model, 1]
         self.lock = threading.Lock()
         self.docs = {}
-        if self.path.exists():
+        if self.path and self.path.exists():
             saved = json.loads(self.path.read_text())
             if saved["key"] == self.key:
                 self.docs = saved["docs"]
@@ -85,12 +89,13 @@ class Index:
             report["deleted"] = len(old.keys() - {f.id for f in files})
             report["documents"] = len(docs)
             report["chunks"] = sum(len(d["rows"]) for d in docs.values())
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            with tempfile.NamedTemporaryFile(
-                "w", dir=self.path.parent, delete=False
-            ) as out:
-                json.dump(dict(key=self.key, docs=docs), out, allow_nan=False)
-            os.replace(out.name, self.path)
+            if self.path:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                with tempfile.NamedTemporaryFile(
+                    "w", dir=self.path.parent, delete=False
+                ) as out:
+                    json.dump(dict(key=self.key, docs=docs), out, allow_nan=False)
+                os.replace(out.name, self.path)
             self.docs = docs
             return report
 

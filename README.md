@@ -25,18 +25,33 @@ curl http://127.0.0.1:8000/ask -H 'Content-Type: application/json' \
 
 Only query is required. Optional filters include an exact file_name and a folder path relative to the root. k ranges from 1 to 6. Responses contain answer, sources and evidence with document IDs, paths, page numbers and passages. DOCX and text use logical page 1. GET /health reports the active connector and document count.
 
-## Use Google Drive
+## Choose your source
 
-1. Enable the Google Drive API in your Google Cloud project. Create a service account and store its JSON key outside the checkout. Share only the intended folder with its email as Viewer.
-2. For a sample run, follow the included [fixture guide](nimbus_sample_data/README.txt). Native Google Docs export as DOCX to preserve tables. Copy the folder ID from the Drive URL after /folders/.
-3. Set these variables in the server shell and restart the server. Call POST /sync-drive again.
+At [Nimbus](http://127.0.0.1:8000/), paste a Google Drive folder, shared file or Google Docs link and select **Connect Google Drive**. Alternatively select **Use local files** to index the server's LOCAL_DIR, which defaults to the sample documents. Only local mode displays sample questions. **Switch source** clears the current answer and question history.
 
-```sh
-export GOOGLE_APPLICATION_CREDENTIALS=/absolute/path/to/service-account.json
-export DRIVE_FOLDER_ID=your_folder_id
-```
+| Source | One-time setup |
+| --- | --- |
+| Public Google Doc or downloadable PDF, DOCX or TXT | Paste the normal sharing link. Google must permit anonymous download. Login pages and download confirmation screens cannot be indexed. |
+| Public Drive folder | Enable the Drive API in Google Cloud and set GOOGLE_DRIVE_API_KEY in the server environment to a key restricted to that API, or use the service account below. |
+| Private folder, file or Google Doc | Configure a service account and grant its email Viewer access to the selected item. A link by itself cannot grant private access. |
 
-The service uses read-only Drive access. It never uploads, converts or deletes remote files. To try incremental changes see the [sync scenario](nimbus_sample_data/sync_changes/INSTRUCTIONS.txt). The current refund window should change from 14 to 10 days, the security citation should change name and deleted leave information should disappear.
+### Private Google Drive setup
+
+1. Enable Google Drive API in your Google Cloud project. Create a service account, keep the JSON key outside the checkout and share the intended file or folder with the service account email as Viewer. Leave private documents restricted.
+2. In the server shell set `export GOOGLE_APPLICATION_CREDENTIALS=/absolute/path/to/service-account.json` and restart Uvicorn. This credential takes precedence over an API key. No folder ID is needed for the browser.
+3. Copy the link from the Drive sharing dialog or Google Docs address bar. Paste it into the start page. The app only reads Google documents. Native Docs export as DOCX to preserve tables.
+
+### Refresh after edits
+
+Save changes in Google Docs or Drive, then press **Refresh context**. Wait for the updated count and ask again, or click a recent question to rerun it. Open a citation to inspect the passage and follow its Drive link. Refresh replaces earlier evidence and removes deleted files. A failed refresh pauses questions until the next successful sync. There is no background polling. Individually linked public documents without credentials are downloaded again to compare content hashes.
+
+For a sample run follow the [fixture guide](nimbus_sample_data/README.txt), then the [sync scenario](nimbus_sample_data/sync_changes/INSTRUCTIONS.txt). The refund window should change from 14 to 10 days, the security citation should change name and deleted leave information should disappear.
+
+### API clients
+
+POST /connect with `{"source":"gdrive","link":"https://drive.google.com/drive/folders/FOLDER_ID"}` or `{"source":"local"}`. Send the returned context value as the X-Context header on POST /ask, POST /sync-drive and DELETE /connect. The last operation releases the selection. Use one Uvicorn worker. Linked Drive indexes live in memory and the server retains up to 16 selections. Restarting clears them. Reloading the page returns to source selection. The app assumes a trusted single user with access to every source configured on the server.
+
+Calls without X-Context retain the original API behavior. They use LOCAL_DIR unless DRIVE_FOLDER_ID is set with service account credentials. GET /health reports that default source.
 
 ## How it works
 
