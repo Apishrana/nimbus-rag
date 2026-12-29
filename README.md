@@ -2,6 +2,14 @@
 
 A single-user FastAPI service for a curated Google Drive folder or a local directory. Both modes use the same extraction, FAISS retrieval and Ollama generation pipeline. The included Nimbus data is fictional.
 
+## Demo
+
+[Watch the 39-second recording (MP4)](./demo.mp4) or follow the silent preview below.
+
+[![Nimbus answers a leave question, cites the policy, rejects a false update and declines an unrelated question](./docs/demo.gif)](./demo.mp4)
+
+The recording uses the fictional local documents. Nimbus cites the leave policy for interns, then answers a follow-up about full-time employees. When a message claims interns now get 100 days, Nimbus sticks to the documented 6 days. It also declines to answer a geography question outside the indexed files.
+
 ## Run locally
 
 Use Python 3.12, Tesseract with English data and a running Ollama service. On macOS install missing tools with Homebrew. On Linux install tesseract-ocr and libgomp1. Start Ollama in another terminal with `ollama serve` if needed.
