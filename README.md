@@ -85,3 +85,18 @@ docker run --rm -p 127.0.0.1:8000:8000 -v nimbus-data:/app/.data nimbus
 Use one worker and a trusted local machine. The snapshot contains plaintext and the API has no user authentication or per-user Drive permissions. Folder exclusions are a convenience, not an access control boundary. The whole corpus must fit in memory. For larger deployments persist the FAISS index, enforce ACLs and isolate file parsers. Injection pattern filtering and numerical checks are partial safeguards. Verify citations for important decisions. Ollama receives retrieved text, so keep its endpoint local for private documents.
 
 Exact Word table lookups turn the selected values into sentences and keep the underlying fields in the evidence to avoid mixing nearby numbers. The test suite uses fake vectors and a fake generator for repeatability. The sample runner uses the configured Ollama models.
+
+## Repeatable evaluation
+
+See the [before-and-after test report](evaluation/REPORT.md) for example failures, fixes and remaining limitations.
+
+Use an isolated local Nimbus server with the original sample directory. Keep real company files out of test logs. The timed run uses Ollama and asks one question at a time. Run the following from the repository root.
+
+```sh
+python -m pytest -q
+python evaluation/run.py --seconds 600 --interval 3.9 > sample-results.jsonl
+```
+
+Omit both timing options to run the entire [prompt list](evaluation/prompts.txt) once. Each line beginning with `+` continues the previous topic. The script creates and releases its own local context. JSON lines hold elapsed time, prompt, answer, sources and latency. Standard error lists questions that missed a keyword or abstention check. These checks can miss incorrect reasoning, negation and irrelevant citations. Read the answers before drawing conclusions.
+
+The sample travel table has an explicit schema reader. It looks up grade and tier in matching pages, checks for conflicting values and asks for missing coordinates. Simple policy comparisons recognize specific wording and read amounts from evidence. Other layouts and paraphrases still depend on retrieval and the language model. Explicit source questions such as “According to the supplier email, when are deliveries?” use the indexed file title. Additional qualifiers and missing-detail checks reduce unsupported claims but may abstain on valid questions.

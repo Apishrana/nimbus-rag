@@ -84,7 +84,11 @@ def ask(
         )
         result = index.ask(query, **body.model_dump(exclude={"query", "follow_up"}))
         if ctx:
-            ctx.previous = query[-600:] if result["evidence"] else ""
+            ctx.previous = (
+                query[-600:]
+                if result["evidence"] or result.get("clarification")
+                else ""
+            )
         return result
     except Exception:
         logging.exception("Query failed")
