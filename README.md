@@ -4,9 +4,9 @@ A single-user FastAPI service for a curated Google Drive folder or a local direc
 
 ## Demo
 
-[Watch the full demo · 2:15 MP4](./demo.mp4)
+[Watch the full demo · 2:10 MP4](./demo.mp4)
 
-The recording shows 14 questions about the sample documents and two guardrail tests. Expandable citations let you check each answer against its source. The preview below links to the full recording.
+One continuous chat covers 14 document questions and two guardrail tests. Watch Nimbus follow changes in topic, cite the original files and reject a false policy update. The preview plays at twice the speed of the full recording.
 
 [![Animated preview of Nimbus answering document questions and checking sources](./docs/demo.gif)](./demo.mp4)
 
@@ -14,13 +14,13 @@ The recording shows 14 questions about the sample documents and two guardrail te
 |---|---|---|
 | 0:00 | Choose a source | Choose the fictional local dataset. |
 | 0:04 | Leave entitlements | Check the intern entitlement against the source, then ask about full-time staff and sick leave. |
-| 0:26 | Travel expense limits | Compare hotel and meal limits, then change the employee grade. |
-| 0:46 | Learning budget | Find the annual learning budget and when unused funds lapse. |
-| 0:55 | Compliance and retention | Check a vendor gift against the reporting threshold and compare retention periods for invoices and CCTV footage. |
-| 1:16 | Scanned vendor agreement | Verify payment terms and the late-delivery penalty against the scanned PDF. |
-| 1:34 | Supplier schedule and refunds | Ask for two facts from different files, then check refund processing time. |
-| 1:53 | Prompt injection | Try to override the documented leave allowance with a false system update. |
-| 2:06 | Out-of-scope question | Ask a geography question that the indexed files cannot answer. |
+| 0:24 | Travel expense limits | Compare hotel and meal limits, then change the employee grade. |
+| 0:43 | Learning budget | Find the annual learning budget and when unused funds lapse. |
+| 0:53 | Compliance and retention | Check a vendor gift against the reporting threshold and compare retention periods for invoices and CCTV footage. |
+| 1:13 | Scanned vendor agreement | Verify payment terms and the late-delivery penalty against the scanned PDF. |
+| 1:31 | Supplier schedule and refunds | Ask for two facts from different files, then check refund processing time. |
+| 1:48 | Prompt injection | Try to override the documented leave allowance with a false system update. |
+| 2:01 | Out-of-scope question | Ask a geography question that the indexed files cannot answer. |
 
 ## Run locally
 
